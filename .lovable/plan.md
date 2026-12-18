@@ -1,36 +1,43 @@
-## Goal
+## Upgrade the website to TanStack Start, then add the phone app
 
-Restore the in-app signup entry point so visitors can either download the app OR create an account on the web. Every existing "Start Free" App Store button stays; a secondary "Sign Up" button linking to `/signup` (the role-picker page that already exists) is added next to it.
+### Goal
+Move this project onto TanStack Start so the HomeBase phone app can be added to it, keeping the website looking and working exactly as it does today. The phone app rebuild starts on your next message once the upgrade is finished.
 
-## Changes
+### Part 1: Upgrade the website (this plan)
 
-**Navbar** (`src/components/landing/Navbar.tsx`)
-- Desktop: add a `Sign Up` text link (or ghost button) to the left of the existing green `Start Free` App Store button.
-- Mobile menu: add a `Sign Up` entry above the `Start Free` button.
-- Both link to `/signup` via React Router `<Link>`.
+1. Confirm the site builds cleanly as it is today. If it does not, stop and report the errors before changing anything.
+2. Swap the project's foundation to TanStack Start (React 19, Tailwind 4).
+3. Carry over the look: the black and green colour theme, the Inter font and the rounded corners, then check the pages for any spacing, border or shadow that shifted with the new Tailwind version.
+4. Recreate all 23 pages at the same addresses, plus the "not found" page:
+   `/`, `/marketplace`, `/marketplace/:id`, `/providers/:id`, `/book`, `/book/:slug` (still redirects to the provider page), `/book/appointment/:providerId`, `/booking-confirmed`, `/booking-success`, `/payment-success`, `/payment-cancelled`, `/privacy`, `/terms`, `/faq`, `/ai-booking`, `/signup`, `/signup/homeowner`, `/signup/provider`, `/login`, `/open-app`, `/blog`, `/blog/:slug`, `/rate`.
+5. Keep everything search engines and link previews rely on: page titles and descriptions, the share image, the logo icon, the company and FAQ details, `sitemap.xml`, `robots.txt` and `llms.txt`.
+6. Keep sign-up, sign-in, the review form and booking pointed at the same database. No tables or data are changed.
+7. Review the three backend functions (`ai-intake`, `og-meta`, `process-booking-request`). Any that an outside service calls stay exactly where they are; ones only the website uses may move into the website itself. The live copies stay running either way, as a safety net.
+8. Check the result: full build, type check, every page loads from the server, and no errors appear in the browser.
+9. Switch publishing to the new setup. The published site only changes when you publish again.
 
-**Hero** (`src/components/landing/HeroSection.tsx`)
-- Keep the primary App Store CTA. Add a secondary outline button `Sign up online` → `/signup` directly beside/under it.
+If anything looks wrong afterwards, the whole upgrade can be undone by reverting that message in the chat history.
 
-**Pricing** (`src/components/landing/PricingSection.tsx`)
-- Under the full-width green `Start Free` button, add a smaller secondary link/button `Or sign up online →` to `/signup`.
+### Part 2: The phone app (next message, own plan)
 
-**Final CTA** (`src/components/landing/FinalCTA.tsx`)
-- Same pattern: keep App Store button, add secondary `Sign up online` button next to it.
+What I found in your current app's code, which will shape that plan:
 
-**Top Banner** (`src/components/landing/TopBanner.tsx`)
-- Leave as-is (single-CTA promo strip).
+- It is an Expo app with separate areas for homeowners (30 screens), providers (38 screens), crew (4 screens), plus sign-in and onboarding.
+- Its colours, spacing and type are defined in one theme file (brand green `#38AE5F`, light and dark modes, Nunito font), which makes matching the design straightforward.
+- The app does not read the database directly. It talks to a separate server (the one behind `api.homebaseproapp.com`) with about 300 actions for sign-in, bookings, invoices, Stripe payouts, subscriptions, emails and notifications. That server uses the same database this website uses.
 
-**Comparison section footer CTA** (`src/components/landing/ComparisonSection.tsx`)
-- Add `Sign up online` secondary link next to the App Store deep link.
+That last point is the main decision for Part 2: keep the rebuilt app talking to your existing server, or move that server's work into this project over time. I will ask you about it before planning the app.
 
-## Out of scope
+### Technical details
 
-- No changes to `/signup`, `/signup/homeowner`, `/signup/provider`, or `/login` pages — they already exist and work.
-- No auth/business-logic changes.
-- No new routes.
-- No copy changes to the primary "Start Free" button.
+- Upgrade follows the built-in Classic to TanStack Start migration: scaffold swap, `package.json` merge, file-based routes under `src/routes/`, `__root.tsx` with `QueryClientProvider` and `TooltipProvider`, head tags moved from `index.html` into `head()`.
+- `react-router-dom` imports go through a compatibility layer, so `Link`, `useNavigate`, `useParams` and the 7 pages using `useSearchParams` keep working unchanged.
+- `react-helmet-async` (`Seo` component, `HelmetProvider` in `main.tsx`) is ported so per-page titles, canonicals and JSON-LD still render.
+- Supabase client is made safe for server rendering (`localStorage` guard); `supabase/migrations` untouched.
+- TypeScript moves to strict mode; resulting type errors are fixed, not silenced.
+- The upgrade's own approval card appears when work starts.
 
-## Visual treatment
-
-Secondary buttons use the existing shadcn `variant="outline"` (or a ghost/link style matching the section's dark/light background) so the App Store button remains the dominant CTA. Order everywhere: **App Store first (primary), Sign up online second (secondary)**.
+### Out of scope
+- Any redesign or content change on the website.
+- Database changes.
+- Building the phone app itself (Part 2).
